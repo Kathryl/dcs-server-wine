@@ -138,6 +138,24 @@ sudo useradd -m -s /bin/bash -G render,video dcs
 sudo loginctl enable-linger dcs
 ```
 
+Optional: If your server requires an HTTP proxy, there are various ways to
+configure it. The most sensible is a root-owned file in `/etc/profile.d/`,
+which applies to all login shells (including SSH sessions and the installation
+scripts), e.g.:
+
+```sh
+sudo tee /etc/profile.d/proxy.sh <<'EOF'
+export http_proxy=http://proxy.example:3128
+export https_proxy=http://proxy.example:3128
+export no_proxy=localhost,127.0.0.1,::1
+export HTTP_PROXY=$http_proxy HTTPS_PROXY=$https_proxy NO_PROXY=$no_proxy
+EOF
+```
+
+systemd user services do not read `/etc/profile.d/`. Set the same variables in
+`~/ENVIRONMENT.txt` (see `ENVIRONMENT.example.txt`) for DCS, its updater and
+other services.
+
 ### Installation
 
 Run via `ssh -L 8080:127.0.0.1:8080 dcs@server` (see below for meaning of `-L`):
