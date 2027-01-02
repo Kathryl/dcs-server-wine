@@ -23,6 +23,7 @@ WantedBy=default.target
 [Service]
 Type=simple
 WorkingDirectory=%h/.wine/drive_c/Olympus/Mods/Services/Olympus/frontend
+Environment=NODE_USE_ENV_PROXY=1
 ExecStart=/usr/bin/node build/www.js -c %h/.wine/drive_c/DCS_configs/DCS.%i/Olympus/olympus.json
 Restart=always
 RestartSec=1
