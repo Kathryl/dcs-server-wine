@@ -1,7 +1,0 @@
-/dcs.lock
-/Config/network.vault
-/Config/serdata.sqlite3*
-/Logs/*.log
-/Logs/*.log.old
-/Logs/*.crash
-/Logs/*.dmp

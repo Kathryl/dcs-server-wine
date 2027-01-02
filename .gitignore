@@ -33,7 +33,7 @@ ENVIRONMENT.txt
 
 .stfolder
 .stignore
-!.wine/drive_c/DCS_configs/DCS_defaults/.stignore
+!.wine/drive_c/DCS_configs/.stignore
 .stversions
 .syncthing.*.tmp
 ~syncthing~*.tmp
