@@ -1,0 +1,53 @@
+name: Olympus
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/Pax1601/DCSOlympus/releases/latest --jq '
+            .tag_name as $t
+            | .assets[]
+            | select(.name == "DCSOlympus_\($t).zip")
+            | "tag=\($t)\nurl=\(.browser_download_url)\ndigest=\(.digest)"' >>"$GITHUB_OUTPUT"
+
+      - env:
+          TAG: ${{ steps.release.outputs.tag }}
+          URL: ${{ steps.release.outputs.url }}
+          DIGEST: ${{ steps.release.outputs.digest }}
+        run: |
+          echo "$TAG" | grep -Eqx 'v[0-9]+(\.[0-9]+)*'
+          test "$URL" = "https://github.com/Pax1601/DCSOlympus/releases/download/$TAG/DCSOlympus_$TAG.zip"
+          SHA256=${DIGEST#sha256:}
+          echo "$SHA256" | grep -Eqx '[0-9a-f]{64}'
+          sed -i -e "s|^OLYMPUS_URL=.*|OLYMPUS_URL=\"$URL\"|" -e "s|^OLYMPUS_SHA256=.*|OLYMPUS_SHA256=\"$SHA256\"|" .wine/drive_c/install_olympus.sh
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          git add .wine/drive_c/install_olympus.sh
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c update/olympus
+          git commit -m "Olympus $TAG"
+          git push -f origin update/olympus
+          BODY="https://github.com/Pax1601/DCSOlympus/releases/tag/$TAG"
+          if [ "$(gh pr view update/olympus --json state -q .state 2>/dev/null)" = OPEN ] ; then
+            gh pr edit update/olympus --title "Olympus $TAG" --body "$BODY"
+          else
+            gh pr create --head update/olympus --title "Olympus $TAG" --body "$BODY"
+          fi

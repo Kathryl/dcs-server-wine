@@ -1,0 +1,53 @@
+name: SRS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/ciribob/DCS-SimpleRadioStandalone/releases/latest --jq '
+            .tag_name as $t
+            | .assets[]
+            | select(.name == "SRS-Server-Commandline-Linux")
+            | "tag=\($t)\nurl=\(.browser_download_url)\ndigest=\(.digest)"' >>"$GITHUB_OUTPUT"
+
+      - env:
+          TAG: ${{ steps.release.outputs.tag }}
+          URL: ${{ steps.release.outputs.url }}
+          DIGEST: ${{ steps.release.outputs.digest }}
+        run: |
+          echo "$TAG" | grep -Eqx '[0-9]+(\.[0-9]+)*'
+          test "$URL" = "https://github.com/ciribob/DCS-SimpleRadioStandalone/releases/download/$TAG/SRS-Server-Commandline-Linux"
+          SHA256=${DIGEST#sha256:}
+          echo "$SHA256" | grep -Eqx '[0-9a-f]{64}'
+          sed -i -e "s|^SRS_URL=.*|SRS_URL=\"$URL\"|" -e "s|^SRS_SHA256=.*|SRS_SHA256=\"$SHA256\"|" .wine/drive_c/install_srs.sh
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          git add .wine/drive_c/install_srs.sh
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c update/srs
+          git commit -m "SRS $TAG"
+          git push -f origin update/srs
+          BODY="https://github.com/ciribob/DCS-SimpleRadioStandalone/releases/tag/$TAG"
+          if [ "$(gh pr view update/srs --json state -q .state 2>/dev/null)" = OPEN ] ; then
+            gh pr edit update/srs --title "SRS $TAG" --body "$BODY"
+          else
+            gh pr create --head update/srs --title "SRS $TAG" --body "$BODY"
+          fi
