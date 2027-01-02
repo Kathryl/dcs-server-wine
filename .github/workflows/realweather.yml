@@ -1,0 +1,53 @@
+name: RealWeather
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/evogelsa/dcs-real-weather/releases/latest --jq '
+            .tag_name as $t
+            | .assets[]
+            | select(.name == "realweather_linux_amd64_\($t).tar.gz")
+            | "tag=\($t)\nurl=\(.browser_download_url)\ndigest=\(.digest)"' >>"$GITHUB_OUTPUT"
+
+      - env:
+          TAG: ${{ steps.release.outputs.tag }}
+          URL: ${{ steps.release.outputs.url }}
+          DIGEST: ${{ steps.release.outputs.digest }}
+        run: |
+          echo "$TAG" | grep -Eqx 'v[0-9]+(\.[0-9]+)*'
+          test "$URL" = "https://github.com/evogelsa/dcs-real-weather/releases/download/$TAG/realweather_linux_amd64_$TAG.tar.gz"
+          SHA256=${DIGEST#sha256:}
+          echo "$SHA256" | grep -Eqx '[0-9a-f]{64}'
+          sed -i -e "s|^REALWEATHER_URL=.*|REALWEATHER_URL=\"$URL\"|" -e "s|^REALWEATHER_SHA256=.*|REALWEATHER_SHA256=\"$SHA256\"|" .wine/drive_c/install_realweather.sh
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          git add .wine/drive_c/install_realweather.sh
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c update/realweather
+          git commit -m "RealWeather $TAG"
+          git push -f origin update/realweather
+          BODY="https://github.com/evogelsa/dcs-real-weather/releases/tag/$TAG"
+          if [ "$(gh pr view update/realweather --json state -q .state 2>/dev/null)" = OPEN ] ; then
+            gh pr edit update/realweather --title "RealWeather $TAG" --body "$BODY"
+          else
+            gh pr create --head update/realweather --title "RealWeather $TAG" --body "$BODY"
+          fi
