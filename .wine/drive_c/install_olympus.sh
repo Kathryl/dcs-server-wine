@@ -2,6 +2,7 @@
 
 # Olympus download link (most recent release known to work)
 OLYMPUS_URL="https://github.com/Pax1601/DCSOlympus/releases/download/v2.0.3/DCSOlympus_v2.0.3.zip"
+OLYMPUS_SHA256="90dace6babd69c518e2cbf857155a7960e6dabcbdb7030c62d78a696e861d8da"
 
 # extract version string from $OLYMPUS_URL
 OLYMPUS_DLVER=${OLYMPUS_URL%/*}
@@ -14,6 +15,7 @@ if [ "$OLYMPUS_VER" != "$OLYMPUS_DLVER" ] ; then
 	rm -rf $OLYMPUS_DIR
 	mkdir -p $OLYMPUS_DIR
 	curl -fLo $OLYMPUS_DIR/Olympus.zip "$OLYMPUS_URL"
+	echo "$OLYMPUS_SHA256  $OLYMPUS_DIR/Olympus.zip" | sha256sum -c -
 	unzip $OLYMPUS_DIR/Olympus.zip -d $OLYMPUS_DIR -x "Mods/Services/Olympus/frontend/node_modules/electron/*"
 	echo $OLYMPUS_DLVER >$OLYMPUS_DIR/version.txt
 	rm $OLYMPUS_DIR/Olympus.zip
