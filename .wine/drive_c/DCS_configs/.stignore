@@ -5,3 +5,5 @@
 /DCS.*/Logs/*.log.old
 /DCS.*/Logs/*.crash
 /DCS.*/Logs/*.dmp
+/DCS.*/RealWeather/*.log
+/DCS.*/RealWeather/*.log.gz
