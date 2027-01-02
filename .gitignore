@@ -7,6 +7,7 @@
 .lesshst
 .local/share/*
 !.local/share/novnc/
+.local/state/syncthing
 .net
 .profile
 .python_history
@@ -29,3 +30,11 @@ ENVIRONMENT.txt
 .wine/drive_c/SRS_server
 .wine/drive_c/users
 .wine/drive_c/windows
+
+.stfolder
+.stignore
+!.wine/drive_c/DCS_configs/DCS_defaults/.stignore
+.stversions
+.syncthing.*.tmp
+~syncthing~*.tmp
+*.sync-conflict-*
